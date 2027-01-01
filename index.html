@@ -1,0 +1,474 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Layout Fixer</title>
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 25px;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    background: #f0f2f5;
+    color: #252525;
+}
+
+.container {
+    max-width: 950px;
+    margin: 0 auto;
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 3px 15px rgba(0,0,0,.08);
+}
+
+h1 {
+    text-align: center;
+    margin: 0 0 8px;
+    font-size: 27px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #777;
+    margin-bottom: 25px;
+    font-size: 14px;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+textarea {
+    display: block;
+    width: 100%;
+    height: 150px;
+    resize: vertical;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 7px;
+    font-family: Consolas, monospace;
+    font-size: 15px;
+    line-height: 1.5;
+    outline: none;
+    background: #fff;
+    color: #222;
+}
+
+textarea:focus {
+    border-color: #4285db;
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin: 15px 0;
+}
+
+button {
+    border: none;
+    border-radius: 6px;
+    padding: 10px 15px;
+    font-size: 14px;
+    cursor: pointer;
+    background: #e9edf3;
+    color: #222;
+    transition: background .15s;
+}
+
+button:hover {
+    background: #dce3ed;
+}
+
+button:active {
+    transform: translateY(1px);
+}
+
+.primary {
+    background: #2878d0;
+    color: white;
+}
+
+.primary:hover {
+    background: #1e65b6;
+}
+
+.mode {
+    font-weight: bold;
+    padding: 9px 12px;
+    color: #2878d0;
+    background: #edf4fc;
+    border-radius: 6px;
+}
+
+.output-section {
+    margin-top: 20px;
+}
+
+.output-section textarea {
+    background: #fafbfd;
+}
+
+.footer {
+    text-align: center;
+    color: #999;
+    font-size: 12px;
+    margin-top: 22px;
+}
+
+.context-menu {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    background: white;
+    border: 1px solid #ccc;
+    border-radius: 7px;
+    box-shadow: 0 4px 15px rgba(0,0,0,.15);
+    padding: 5px;
+    min-width: 150px;
+}
+
+.context-menu button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: white;
+    padding: 9px 12px;
+}
+
+.context-menu button:hover {
+    background: #edf1f6;
+}
+
+.context-menu hr {
+    border: none;
+    border-top: 1px solid #eee;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 10px;
+    }
+
+    .container {
+        padding: 15px;
+    }
+
+    h1 {
+        font-size: 23px;
+    }
+
+    .buttons button {
+        flex: 1 1 auto;
+    }
+
+    textarea {
+        height: 130px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Layout Fixer</h1>
+    <div class="subtitle">
+        Исправление неправильной раскладки клавиатуры
+    </div>
+
+    <label for="inputText">Введите / вставьте текст:</label>
+    <textarea id="inputText" placeholder="Введите или вставьте текст..."></textarea>
+
+    <div class="buttons">
+
+        <button onclick="pasteText()">📋 Вставить</button>
+
+        <button class="primary" onclick="fixText()">
+            ⟳ Исправить раскладку
+        </button>
+
+        <button onclick="swapMode()">
+            ↔ Сменить направление
+        </button>
+
+        <span class="mode" id="modeLabel">EN → RU</span>
+
+        <button onclick="copyResult()">📄 Копировать</button>
+
+        <button onclick="changeCase('upper')">UPPER</button>
+
+        <button onclick="changeCase('lower')">lower</button>
+
+    </div>
+
+    <div class="output-section">
+
+        <label for="outputText">Результат:</label>
+
+        <textarea id="outputText" readonly placeholder="Здесь появится результат..."></textarea>
+
+        <div class="buttons">
+            <button onclick="clearInput()">Очистить ввод</button>
+            <button onclick="clearOutput()">Очистить результат</button>
+        </div>
+
+    </div>
+
+    <div class="footer">
+        Layout Fixer · Локальная обработка текста
+    </div>
+
+</div>
+
+<div class="context-menu" id="contextMenu">
+    <button onclick="contextAction('copy')">Копировать</button>
+    <button onclick="contextAction('paste')">Вставить</button>
+    <hr>
+    <button onclick="contextAction('cut')">Вырезать</button>
+</div>
+
+<script>
+
+// Полная карта: английская раскладка → русская
+const EN_TO_RU = {
+    '`': 'ё', '~': 'Ё', '1': '1', '!': '!', '2': '2', '@': '"',
+    '3': '3', '#': '№', '4': '4', '$': ';', '5': '5', '%': '%',
+    '6': '6', '^': ':', '7': '7', '&': '?', '8': '8', '*': '*',
+    '9': '9', '(': '(', '0': '0', ')': ')', '-': '-', '_': '_',
+    '=': '=', '+': '+', 'q': 'й', 'Q': 'Й', 'w': 'ц', 'W': 'Ц',
+    'e': 'у', 'E': 'У', 'r': 'к', 'R': 'К', 't': 'е', 'T': 'Е',
+    'y': 'н', 'Y': 'Н', 'u': 'г', 'U': 'Г', 'i': 'ш', 'I': 'Ш',
+    'o': 'щ', 'O': 'Щ', 'p': 'з', 'P': 'З', '[': 'х', '{': 'Х',
+    ']': 'ъ', '}': 'Ъ', '\\': '\\', '|': '/', 'a': 'ф', 'A': 'Ф',
+    's': 'ы', 'S': 'Ы', 'd': 'в', 'D': 'В', 'f': 'а', 'F': 'А',
+    'g': 'п', 'G': 'П', 'h': 'р', 'H': 'Р', 'j': 'о', 'J': 'О',
+    'k': 'л', 'K': 'Л', 'l': 'д', 'L': 'Д', ';': 'ж', ':': 'Ж',
+    "'": 'э', '"': 'Э', 'z': 'я', 'Z': 'Я', 'x': 'ч', 'X': 'Ч',
+    'c': 'с', 'C': 'С', 'v': 'м', 'V': 'М', 'b': 'и', 'B': 'И',
+    'n': 'т', 'N': 'Т', 'm': 'ь', 'M': 'Ь', ',': 'б', '<': 'Б',
+    '.': 'ю', '>': 'Ю', '/': '.', '?': ','
+};
+
+// Обратная карта: русский → английский
+const RU_TO_EN = {};
+
+for (const [key, value] of Object.entries(EN_TO_RU)) {
+    RU_TO_EN[value] = key;
+}
+
+let mode = true;
+
+// Преобразование текста
+function convert(text, toRussian = true) {
+
+    const mapping = toRussian ? EN_TO_RU : RU_TO_EN;
+
+    return [...text]
+        .map(char => mapping[char] ?? char)
+        .join('');
+}
+
+// Исправление раскладки
+function fixText() {
+
+    const input = document.getElementById('inputText');
+    const output = document.getElementById('outputText');
+
+    output.value = convert(input.value, mode);
+}
+
+// Смена направления
+function swapMode() {
+
+    mode = !mode;
+
+    document.getElementById('modeLabel').textContent =
+        mode ? 'EN → RU' : 'RU → EN';
+}
+
+// Вставка текста
+async function pasteText() {
+
+    try {
+
+        const text = await navigator.clipboard.readText();
+
+        document.getElementById('inputText').value = text;
+
+    } catch (error) {
+
+        alert('Не удалось получить доступ к буферу обмена. Используйте Ctrl+V.');
+
+    }
+}
+
+// Копирование результата
+async function copyResult() {
+
+    const output = document.getElementById('outputText');
+
+    if (!output.value) {
+        alert('Нечего копировать: поле результата пустое.');
+        return;
+    }
+
+    try {
+
+        await navigator.clipboard.writeText(output.value);
+
+    } catch (error) {
+
+        output.focus();
+        output.select();
+
+        try {
+            document.execCommand('copy');
+        } catch (e) {
+            alert('Не удалось скопировать текст.');
+        }
+
+    }
+}
+
+// Смена регистра
+function changeCase(type) {
+
+    const input = document.getElementById('inputText');
+
+    if (type === 'upper') {
+        input.value = input.value.toUpperCase();
+    } else {
+        input.value = input.value.toLowerCase();
+    }
+
+}
+
+// Очистка полей
+function clearInput() {
+    document.getElementById('inputText').value = '';
+}
+
+function clearOutput() {
+    document.getElementById('outputText').value = '';
+}
+
+// Контекстное меню
+let contextTarget = null;
+
+const contextMenu = document.getElementById('contextMenu');
+
+document.querySelectorAll('textarea').forEach(textarea => {
+
+    textarea.addEventListener('contextmenu', event => {
+
+        event.preventDefault();
+
+        contextTarget = textarea;
+
+        contextMenu.style.display = 'block';
+
+        const x = Math.min(event.clientX, window.innerWidth - 160);
+        const y = Math.min(event.clientY, window.innerHeight - 140);
+
+        contextMenu.style.left = x + 'px';
+        contextMenu.style.top = y + 'px';
+
+    });
+
+});
+
+function hideContextMenu() {
+    contextMenu.style.display = 'none';
+}
+
+async function contextAction(action) {
+
+    if (!contextTarget) return;
+
+    const field = contextTarget;
+
+    if (action === 'copy' || action === 'cut') {
+
+        const start = field.selectionStart;
+        const end = field.selectionEnd;
+
+        const text = start !== end
+            ? field.value.slice(start, end)
+            : field.value;
+
+        try {
+            await navigator.clipboard.writeText(text);
+        } catch (error) {
+            field.focus();
+            field.select();
+            try {
+                document.execCommand('copy');
+            } catch (e) {}
+        }
+
+        if (action === 'cut' && start !== end) {
+
+            field.setRangeText('', start, end, 'start');
+
+        }
+
+    }
+
+    if (action === 'paste') {
+
+        try {
+
+            const text = await navigator.clipboard.readText();
+
+            field.setRangeText(
+                text,
+                field.selectionStart,
+                field.selectionEnd,
+                'end'
+            );
+
+        } catch (error) {
+
+            alert('Не удалось вставить текст. Используйте Ctrl+V.');
+
+        }
+
+    }
+
+    hideContextMenu();
+
+}
+
+document.addEventListener('click', event => {
+
+    if (!contextMenu.contains(event.target)) {
+        hideContextMenu();
+    }
+
+});
+
+document.addEventListener('keydown', event => {
+
+    if (event.key === 'Escape') {
+        hideContextMenu();
+    }
+
+});
+
+</script>
+
+</body>
+</html>
